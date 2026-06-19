@@ -334,37 +334,6 @@
 
     .admin-row-actions { display: flex; gap: 8px; flex-wrap: wrap; }
 
-    /* lock screen */
-    #lockScreen {
-      position: fixed;
-      inset: 0;
-      background: var(--bg);
-      z-index: 100;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      flex-direction: column;
-      gap: 16px;
-    }
-
-    #lockScreen h2 { color: var(--accent); font-size: 1.2rem; }
-
-    #lockScreen input {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      color: var(--text);
-      padding: 10px 16px;
-      font-size: 1rem;
-      outline: none;
-      width: 220px;
-      text-align: center;
-    }
-
-    #lockScreen input:focus { border-color: var(--accent); }
-
-    #lockErr { color: var(--red); font-size: 0.8rem; display: none; }
-
     /* empty state */
     .empty {
       text-align: center;
@@ -384,17 +353,8 @@
 </head>
 <body>
 
-<!-- ── LOCK SCREEN ── -->
-<div id="lockScreen">
-  <h2>🔒 Appulu Tracker</h2>
-  <p style="color:var(--muted);font-size:0.8rem">Enter password to view</p>
-  <input type="password" id="pwInput" placeholder="Password" />
-  <button class="btn btn-primary" onclick="unlock()">Enter</button>
-  <p id="lockErr">Wrong password</p>
-</div>
-
 <!-- ── MAIN ── -->
-<div id="app" style="display:none">
+<div id="app">
   <header>
     <h1>💸 Appulu Tracker</h1>
     <p>Live interest calculator — updated every second</p>
@@ -446,7 +406,8 @@
 
 <script>
   // ── CONFIG ──────────────────────────────────────────
-  const PASS = "appulu2024"; // change this password
+  const ADMIN_PASS = "appulu2024"; // only needed to open admin panel
+  let adminUnlocked = false;
 
   const RANDOM_NAMES = [
     "Cobra", "Tiger", "Phantom", "Falcon", "Viper",
@@ -454,21 +415,6 @@
     "Lynx", "Orion", "Tundra", "Nova", "Spectre",
     "Crimson", "Echo", "Glacier", "Havoc", "Inferno"
   ];
-
-  // ── LOCK ────────────────────────────────────────────
-  function unlock() {
-    if (document.getElementById("pwInput").value === PASS) {
-      document.getElementById("lockScreen").style.display = "none";
-      document.getElementById("app").style.display = "block";
-      init();
-    } else {
-      document.getElementById("lockErr").style.display = "block";
-    }
-  }
-
-  document.getElementById("pwInput").addEventListener("keydown", e => {
-    if (e.key === "Enter") unlock();
-  });
 
   // ── DATA ─────────────────────────────────────────────
   function loadData() {
@@ -601,6 +547,11 @@
 
   // ── ADMIN ────────────────────────────────────────────
   function toggleAdmin() {
+    if (!adminUnlocked) {
+      const pw = prompt("Admin password:");
+      if (pw !== ADMIN_PASS) { alert("Wrong password."); return; }
+      adminUnlocked = true;
+    }
     document.getElementById("adminPanel").classList.toggle("open");
     renderAdminList();
   }
@@ -699,10 +650,11 @@
     });
   }
 
-  // set today's date as default
+  // start on load
   document.addEventListener("DOMContentLoaded", () => {
     const d = document.getElementById("f_date");
     if (d) d.value = new Date().toISOString().split("T")[0];
+    init();
   });
 </script>
 </body>
