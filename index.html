@@ -1,0 +1,709 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Appulu Tracker</title>
+  <style>
+    :root {
+      --bg: #0f0f13;
+      --card: #1a1a24;
+      --border: #2a2a3a;
+      --accent: #6c63ff;
+      --red: #ff4d6d;
+      --green: #43d98d;
+      --yellow: #ffd166;
+      --text: #e2e2f0;
+      --muted: #6b6b8a;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      min-height: 100vh;
+      padding: 24px 16px;
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 40px;
+    }
+
+    header h1 {
+      font-size: 2rem;
+      color: var(--accent);
+      letter-spacing: 2px;
+    }
+
+    header p {
+      color: var(--muted);
+      font-size: 0.85rem;
+      margin-top: 6px;
+    }
+
+    /* ── TRACKER TABLE ── */
+    .tracker {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      max-width: 860px;
+      margin: 0 auto 48px;
+    }
+
+    .entry-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 20px 24px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .entry-card::before {
+      content: '';
+      position: absolute;
+      left: 0; top: 0; bottom: 0;
+      width: 4px;
+      background: var(--accent);
+      border-radius: 4px 0 0 4px;
+    }
+
+    .entry-card.paid::before { background: var(--green); }
+
+    .entry-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 16px;
+    }
+
+    .friend-name {
+      font-size: 1.1rem;
+      font-weight: 700;
+      color: var(--accent);
+      letter-spacing: 1px;
+    }
+
+    .badge {
+      font-size: 0.7rem;
+      padding: 3px 10px;
+      border-radius: 20px;
+      font-weight: 600;
+      letter-spacing: 0.5px;
+    }
+
+    .badge.active { background: rgba(108,99,255,0.15); color: var(--accent); border: 1px solid var(--accent); }
+    .badge.paid   { background: rgba(67,217,141,0.15); color: var(--green);  border: 1px solid var(--green); }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .stat-box {
+      background: rgba(255,255,255,0.04);
+      border-radius: 8px;
+      padding: 12px 14px;
+    }
+
+    .stat-label {
+      font-size: 0.7rem;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      margin-bottom: 4px;
+    }
+
+    .stat-value {
+      font-size: 1rem;
+      font-weight: 700;
+    }
+
+    .stat-value.principal { color: var(--yellow); }
+    .stat-value.interest  { color: var(--red); }
+    .stat-value.total     { color: var(--text); font-size: 1.15rem; }
+    .stat-value.rate      { color: var(--muted); }
+
+    .live-section {
+      background: rgba(255, 77, 109, 0.07);
+      border: 1px solid rgba(255,77,109,0.2);
+      border-radius: 8px;
+      padding: 12px 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .live-label {
+      font-size: 0.75rem;
+      color: var(--muted);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .pulse {
+      width: 8px; height: 8px;
+      border-radius: 50%;
+      background: var(--red);
+      animation: pulse 1s infinite;
+      display: inline-block;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50%       { opacity: 0.4; transform: scale(0.8); }
+    }
+
+    .live-amount {
+      font-size: 1.1rem;
+      font-weight: 700;
+      color: var(--red);
+      font-variant-numeric: tabular-nums;
+      font-feature-settings: "tnum";
+    }
+
+    .per-sec {
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+
+    .days-badge {
+      font-size: 0.72rem;
+      color: var(--muted);
+      background: rgba(255,255,255,0.05);
+      padding: 2px 8px;
+      border-radius: 10px;
+    }
+
+    /* ── ADMIN PANEL ── */
+    .admin-toggle {
+      display: flex;
+      justify-content: center;
+      margin-bottom: 24px;
+    }
+
+    .btn {
+      padding: 10px 22px;
+      border-radius: 8px;
+      border: none;
+      cursor: pointer;
+      font-size: 0.85rem;
+      font-weight: 600;
+      transition: 0.15s;
+    }
+
+    .btn-outline {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--muted);
+    }
+    .btn-outline:hover { border-color: var(--accent); color: var(--accent); }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #fff;
+    }
+    .btn-primary:hover { filter: brightness(1.15); }
+
+    .btn-danger {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--red);
+      padding: 6px 14px;
+      font-size: 0.78rem;
+    }
+    .btn-danger:hover { background: rgba(255,77,109,0.1); }
+
+    .btn-success {
+      background: transparent;
+      border: 1px solid var(--green);
+      color: var(--green);
+      padding: 6px 14px;
+      font-size: 0.78rem;
+    }
+    .btn-success:hover { background: rgba(67,217,141,0.1); }
+
+    .btn-sm-edit {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--muted);
+      padding: 6px 14px;
+      font-size: 0.78rem;
+    }
+    .btn-sm-edit:hover { border-color: var(--accent); color: var(--accent); }
+
+    .admin-panel {
+      max-width: 860px;
+      margin: 0 auto;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 28px;
+      display: none;
+    }
+
+    .admin-panel.open { display: block; }
+
+    .admin-panel h2 {
+      color: var(--accent);
+      margin-bottom: 20px;
+      font-size: 1rem;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 14px;
+      margin-bottom: 16px;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .field label {
+      font-size: 0.72rem;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+    }
+
+    .field input, .field select {
+      background: rgba(255,255,255,0.05);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--text);
+      padding: 9px 12px;
+      font-size: 0.9rem;
+      outline: none;
+    }
+
+    .field input:focus, .field select:focus {
+      border-color: var(--accent);
+    }
+
+    .field input::placeholder { color: var(--muted); }
+
+    .form-actions {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .admin-list {
+      margin-top: 28px;
+    }
+
+    .admin-list h3 {
+      font-size: 0.8rem;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      margin-bottom: 14px;
+    }
+
+    .admin-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 16px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      margin-bottom: 8px;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .admin-row-info {
+      font-size: 0.85rem;
+    }
+
+    .admin-row-info span { color: var(--muted); font-size: 0.75rem; }
+
+    .admin-row-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+
+    /* lock screen */
+    #lockScreen {
+      position: fixed;
+      inset: 0;
+      background: var(--bg);
+      z-index: 100;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    #lockScreen h2 { color: var(--accent); font-size: 1.2rem; }
+
+    #lockScreen input {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--text);
+      padding: 10px 16px;
+      font-size: 1rem;
+      outline: none;
+      width: 220px;
+      text-align: center;
+    }
+
+    #lockScreen input:focus { border-color: var(--accent); }
+
+    #lockErr { color: var(--red); font-size: 0.8rem; display: none; }
+
+    /* empty state */
+    .empty {
+      text-align: center;
+      padding: 48px;
+      color: var(--muted);
+      border: 1px dashed var(--border);
+      border-radius: 12px;
+    }
+
+    footer {
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.72rem;
+      margin-top: 60px;
+    }
+  </style>
+</head>
+<body>
+
+<!-- ── LOCK SCREEN ── -->
+<div id="lockScreen">
+  <h2>🔒 Appulu Tracker</h2>
+  <p style="color:var(--muted);font-size:0.8rem">Enter password to view</p>
+  <input type="password" id="pwInput" placeholder="Password" />
+  <button class="btn btn-primary" onclick="unlock()">Enter</button>
+  <p id="lockErr">Wrong password</p>
+</div>
+
+<!-- ── MAIN ── -->
+<div id="app" style="display:none">
+  <header>
+    <h1>💸 Appulu Tracker</h1>
+    <p>Live interest calculator — updated every second</p>
+  </header>
+
+  <div class="tracker" id="trackerList">
+    <div class="empty" id="emptyState">No entries yet. Open Admin panel to add.</div>
+  </div>
+
+  <div class="admin-toggle">
+    <button class="btn btn-outline" onclick="toggleAdmin()">⚙️ Admin Panel</button>
+  </div>
+
+  <div class="admin-panel" id="adminPanel">
+    <h2>⚙️ Manage Entries</h2>
+
+    <div class="form-grid">
+      <div class="field">
+        <label>Display Name (random)</label>
+        <input type="text" id="f_name" placeholder="e.g. Tiger / Cobra" />
+      </div>
+      <div class="field">
+        <label>Principal (₹)</label>
+        <input type="number" id="f_principal" placeholder="1000" />
+      </div>
+      <div class="field">
+        <label>Lent Date</label>
+        <input type="date" id="f_date" />
+      </div>
+      <div class="field">
+        <label>Annual Interest Rate (%)</label>
+        <input type="number" id="f_rate" placeholder="12" step="0.1" />
+      </div>
+    </div>
+
+    <div class="form-actions">
+      <button class="btn btn-primary" onclick="addEntry()">+ Add Entry</button>
+      <button class="btn btn-outline" onclick="generateName()">🎲 Random Name</button>
+    </div>
+
+    <div class="admin-list">
+      <h3>All Entries</h3>
+      <div id="adminList"></div>
+    </div>
+  </div>
+
+  <footer>Appulu Tracker &mdash; Private use only</footer>
+</div>
+
+<script>
+  // ── CONFIG ──────────────────────────────────────────
+  const PASS = "appulu2024"; // change this password
+
+  const RANDOM_NAMES = [
+    "Cobra", "Tiger", "Phantom", "Falcon", "Viper",
+    "Raven", "Shadow", "Storm", "Blaze", "Hydra",
+    "Lynx", "Orion", "Tundra", "Nova", "Spectre",
+    "Crimson", "Echo", "Glacier", "Havoc", "Inferno"
+  ];
+
+  // ── LOCK ────────────────────────────────────────────
+  function unlock() {
+    if (document.getElementById("pwInput").value === PASS) {
+      document.getElementById("lockScreen").style.display = "none";
+      document.getElementById("app").style.display = "block";
+      init();
+    } else {
+      document.getElementById("lockErr").style.display = "block";
+    }
+  }
+
+  document.getElementById("pwInput").addEventListener("keydown", e => {
+    if (e.key === "Enter") unlock();
+  });
+
+  // ── DATA ─────────────────────────────────────────────
+  function loadData() {
+    return JSON.parse(localStorage.getItem("appulu_entries") || "[]");
+  }
+
+  function saveData(data) {
+    localStorage.setItem("appulu_entries", JSON.stringify(data));
+  }
+
+  // ── INTEREST CALC ────────────────────────────────────
+  function calcInterest(entry) {
+    const now = Date.now();
+    const start = new Date(entry.date).getTime();
+    const yearsElapsed = (now - start) / (1000 * 60 * 60 * 24 * 365.25);
+    const interest = entry.principal * (entry.rate / 100) * yearsElapsed;
+    return Math.max(0, interest);
+  }
+
+  function perSecond(entry) {
+    return entry.principal * (entry.rate / 100) / (365.25 * 24 * 3600);
+  }
+
+  function daysSince(dateStr) {
+    const diff = Date.now() - new Date(dateStr).getTime();
+    return Math.floor(diff / (1000 * 60 * 60 * 24));
+  }
+
+  function fmt(n) {
+    return "₹" + n.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  }
+
+  // ── RENDER ───────────────────────────────────────────
+  let tickInterval = null;
+
+  function init() {
+    renderTracker();
+    renderAdminList();
+    clearInterval(tickInterval);
+    tickInterval = setInterval(tick, 1000);
+  }
+
+  function renderTracker() {
+    const data = loadData();
+    const list = document.getElementById("trackerList");
+    const empty = document.getElementById("emptyState");
+
+    // clear old cards (keep emptyState)
+    Array.from(list.querySelectorAll(".entry-card")).forEach(c => c.remove());
+
+    if (data.length === 0) {
+      empty.style.display = "block";
+      return;
+    }
+    empty.style.display = "none";
+
+    data.forEach(entry => {
+      const interest = calcInterest(entry);
+      const total = entry.principal + interest;
+      const ps = perSecond(entry);
+      const days = daysSince(entry.date);
+      const paid = !!entry.paid;
+
+      const card = document.createElement("div");
+      card.className = "entry-card" + (paid ? " paid" : "");
+      card.dataset.id = entry.id;
+
+      card.innerHTML = `
+        <div class="entry-header">
+          <div class="friend-name">${entry.name}</div>
+          <div style="display:flex;gap:8px;align-items:center">
+            <span class="days-badge">${days} days</span>
+            <span class="badge ${paid ? "paid" : "active"}">${paid ? "PAID ✓" : "ACTIVE"}</span>
+          </div>
+        </div>
+        <div class="stats-grid">
+          <div class="stat-box">
+            <div class="stat-label">Principal</div>
+            <div class="stat-value principal">${fmt(entry.principal)}</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">Interest Accrued</div>
+            <div class="stat-value interest" id="int_${entry.id}">${fmt(interest)}</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">Total Owed</div>
+            <div class="stat-value total" id="tot_${entry.id}">${fmt(total)}</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">Rate p.a.</div>
+            <div class="stat-value rate">${entry.rate}%</div>
+          </div>
+        </div>
+        ${!paid ? `
+        <div class="live-section">
+          <div class="live-label">
+            <span class="pulse"></span>
+            Live interest counter
+          </div>
+          <div>
+            <div class="live-amount" id="live_${entry.id}">${fmt(interest)}</div>
+            <div class="per-sec">+${formatPs(ps)} per second</div>
+          </div>
+        </div>` : ""}
+      `;
+
+      list.appendChild(card);
+    });
+  }
+
+  function formatPs(ps) {
+    if (ps < 1) return "₹" + (ps * 100).toFixed(4) + "p";
+    return "₹" + ps.toFixed(4);
+  }
+
+  function tick() {
+    const data = loadData();
+    data.forEach(entry => {
+      if (entry.paid) return;
+      const interest = calcInterest(entry);
+      const total = entry.principal + interest;
+      const el_int  = document.getElementById("int_"  + entry.id);
+      const el_tot  = document.getElementById("tot_"  + entry.id);
+      const el_live = document.getElementById("live_" + entry.id);
+      if (el_int)  el_int.textContent  = fmt(interest);
+      if (el_tot)  el_tot.textContent  = fmt(total);
+      if (el_live) el_live.textContent = fmt(interest);
+    });
+  }
+
+  // ── ADMIN ────────────────────────────────────────────
+  function toggleAdmin() {
+    document.getElementById("adminPanel").classList.toggle("open");
+    renderAdminList();
+  }
+
+  function generateName() {
+    const existing = loadData().map(e => e.name);
+    const available = RANDOM_NAMES.filter(n => !existing.includes(n));
+    const pool = available.length > 0 ? available : RANDOM_NAMES;
+    document.getElementById("f_name").value = pool[Math.floor(Math.random() * pool.length)];
+  }
+
+  function addEntry() {
+    const name      = document.getElementById("f_name").value.trim();
+    const principal = parseFloat(document.getElementById("f_principal").value);
+    const date      = document.getElementById("f_date").value;
+    const rate      = parseFloat(document.getElementById("f_rate").value);
+
+    if (!name || !principal || !date || !rate) {
+      alert("Please fill all fields.");
+      return;
+    }
+
+    const data = loadData();
+    data.push({ id: Date.now(), name, principal, date, rate, paid: false });
+    saveData(data);
+
+    // clear form
+    ["f_name","f_principal","f_date","f_rate"].forEach(id => document.getElementById(id).value = "");
+
+    renderTracker();
+    renderAdminList();
+    clearInterval(tickInterval);
+    tickInterval = setInterval(tick, 1000);
+  }
+
+  function markPaid(id) {
+    const data = loadData();
+    const idx = data.findIndex(e => e.id == id);
+    if (idx !== -1) data[idx].paid = true;
+    saveData(data);
+    renderTracker();
+    renderAdminList();
+  }
+
+  function deleteEntry(id) {
+    if (!confirm("Delete this entry permanently?")) return;
+    const data = loadData().filter(e => e.id != id);
+    saveData(data);
+    renderTracker();
+    renderAdminList();
+    clearInterval(tickInterval);
+    tickInterval = setInterval(tick, 1000);
+  }
+
+  function editEntry(id) {
+    const data = loadData();
+    const entry = data.find(e => e.id == id);
+    if (!entry) return;
+    document.getElementById("f_name").value      = entry.name;
+    document.getElementById("f_principal").value = entry.principal;
+    document.getElementById("f_date").value      = entry.date;
+    document.getElementById("f_rate").value      = entry.rate;
+    // delete original, re-add on submit
+    const updated = data.filter(e => e.id != id);
+    saveData(updated);
+    renderAdminList();
+    document.getElementById("adminPanel").scrollIntoView({ behavior: "smooth" });
+  }
+
+  function renderAdminList() {
+    const data = loadData();
+    const list = document.getElementById("adminList");
+    list.innerHTML = "";
+
+    if (data.length === 0) {
+      list.innerHTML = '<p style="color:var(--muted);font-size:0.8rem">No entries.</p>';
+      return;
+    }
+
+    data.forEach(entry => {
+      const row = document.createElement("div");
+      row.className = "admin-row";
+      row.innerHTML = `
+        <div class="admin-row-info">
+          <strong>${entry.name}</strong>
+          <br/>
+          <span>₹${entry.principal.toLocaleString("en-IN")} @ ${entry.rate}% since ${entry.date}</span>
+        </div>
+        <div class="admin-row-actions">
+          ${!entry.paid ? `<button class="btn btn-success" onclick="markPaid(${entry.id})">✓ Mark Paid</button>` : '<span style="color:var(--green);font-size:0.75rem">PAID</span>'}
+          <button class="btn btn-sm-edit" onclick="editEntry(${entry.id})">✏️ Edit</button>
+          <button class="btn btn-danger" onclick="deleteEntry(${entry.id})">🗑 Delete</button>
+        </div>
+      `;
+      list.appendChild(row);
+    });
+  }
+
+  // set today's date as default
+  document.addEventListener("DOMContentLoaded", () => {
+    const d = document.getElementById("f_date");
+    if (d) d.value = new Date().toISOString().split("T")[0];
+  });
+</script>
+</body>
+</html>
